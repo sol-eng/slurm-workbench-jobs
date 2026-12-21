@@ -314,9 +314,10 @@ export function directivesToHints(
             resources: {
               cpuCount: {
                 value: total,
+                // Name what is applied (the job runs as one task with this many CPUs), and where it comes from
                 source: resources.cpuCount
-                  ? `${tasksDirective.raw} and ${resources.cpuCount.source ?? "--cpus-per-task"}`
-                  : tasksDirective.raw,
+                  ? `--cpus-per-task ${total} (from ${tasksDirective.raw} and ${resources.cpuCount.source ?? "--cpus-per-task"})`
+                  : `--cpus-per-task ${total} (from ${tasksDirective.raw})`,
               },
             },
             warnings: [

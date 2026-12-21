@@ -211,7 +211,7 @@ describe("directivesToHints", () => {
     assert.equal(tasks.source, "-n 2");
     assert.deepEqual(tasks.names, ["tasks", "number of tasks"]);
     assert.deepEqual(tasks.fallback?.resources, {
-      cpuCount: { value: 2, source: "-n 2" },
+      cpuCount: { value: 2, source: "--cpus-per-task 2 (from -n 2)" },
     });
     assert.match(
       tasks.fallback?.warnings?.[0] ?? "",
@@ -236,7 +236,7 @@ describe("directivesToHints", () => {
     assert.equal(tasks.fallback?.resources?.cpuCount?.value, 8);
     assert.match(
       tasks.fallback?.resources?.cpuCount?.source ?? "",
-      /--ntasks=4 and --cpus-per-task=2/,
+      /^--cpus-per-task 8 \(from --ntasks=4 and --cpus-per-task=2\)$/,
     );
     assert.match(tasks.fallback?.warnings?.[0] ?? "", /4 tasks \u00d7 2 CPUs/);
   });
