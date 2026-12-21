@@ -15,14 +15,10 @@ The only way to give a user more than before is to allow the `custom` profile.
 Slurm options such as the time limit, the account or the QOS appear in the dialog only if you list them with the `constraints` option in `launcher.slurm.conf`:
 
 ```ini
-constraints=Time=time,Account=account,QOS=qos,Constraint=constraint
+constraints=Time=time:1:30:00,Account=account,QOS=qos,Features=constraint
 ```
 
-Each entry is `Name=option`: the name is what users see in the dialog, and the option is the `sbatch` option that the Launcher passes (as `--option=value`). Users can type any value into a field, so your Slurm configuration decides what is valid. An entry can have a default value, `Time=time:1:30:00` (this needs a Launcher version that supports defaults).
-
-The extension finds the field for a directive by its name, ignoring case and treating `-`, `_` and spaces as the same. With the entries above, `--time` fills **Time**, `--account` fills **Account**, `--qos` fills **QOS** and `--constraint` fills **Constraint**. Names such as `Time limit`, `Wall time`, `Slurm account`, `Quality of service` and `Email` are also tried. For other names, users set `slurmJobs.constraintMap` (see [Settings](settings.md)).
-
-Expose only the options that you want users to choose. A directive for an option that is not listed is not applied, and the user is told. If you list an option, any user can set it, in the dialog or through a script.
+[Making Slurm options available: the `constraints` option](constraints.md) describes the syntax, defaults, what to expose and what not to, and how a value reaches Slurm. With names that match the options, the extension finds the fields without any setting.
 
 ### Other things the dialog needs
 
@@ -32,6 +28,7 @@ Expose only the options that you want users to choose. A directive for an option
 | `--cpus-per-task`, `--mem` | The cluster's CPU and memory limits (shown by default), and the `custom` profile if you use resource profiles. |
 | `--gres=gpu:<n>`, `--gpus` | `enable-gpus=1`. For a type (`gpu:a100:2`), list the type in `gpu-types`. Without `gpu-types`, only plain counts work, and a request for a type is reported as not applied. |
 | `--gres` for other resources | `enable-gres=1`. They go to the **GRES** field. |
+| `--output`, `--error` | Nothing: they have their own fields, as a **Log Files** section in the dialog. |
 
 ## Tasks and nodes
 

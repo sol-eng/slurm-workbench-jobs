@@ -8,6 +8,7 @@ A VS Code / Positron extension that reads the `#SBATCH` directives at the top of
 - [Writing scripts](docs/writing-scripts.md)
 - [Settings](docs/settings.md)
 - [For administrators](docs/administrators.md)
+- [The `constraints` option](docs/constraints.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
 It needs a Posit Workbench extension that supports launch hints (`registerLaunchHintsProvider`).

@@ -41,4 +41,5 @@ Open this file, select **Run Script in a Workbench Job**, and the dialog already
 - [Writing scripts](writing-scripts.md)
 - [Settings](settings.md)
 - [For administrators](administrators.md)
+- [The `constraints` option](constraints.md): making Slurm options available in the dialog
 - [Troubleshooting](troubleshooting.md)
