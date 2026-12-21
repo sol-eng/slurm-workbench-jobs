@@ -1,0 +1,28 @@
+# Slurm Directives for Posit Workbench Jobs
+
+A VS Code / Positron extension that reads the `#SBATCH` directives at the top of a script and fills in the Posit Workbench **Run Workbench Job** dialog with them: queue, job name, output and error files, CPUs, memory, GPUs and the Slurm options that your administrator makes available. The job still goes through the Posit Launcher, so your resource profiles and limits apply.
+
+- [Overview and a first job](docs/index.md)
+- [How the directives become dialog values](docs/directives.md)
+- [What the dialog does with the directives](docs/dialog.md)
+- [Writing scripts](docs/writing-scripts.md)
+- [Settings](docs/settings.md)
+- [For administrators](docs/administrators.md)
+- [Troubleshooting](docs/troubleshooting.md)
+
+It needs a Posit Workbench extension that supports launch hints (`registerLaunchHintsProvider`).
+
+## Development
+
+```sh
+npm install
+npm run check      # type-check and run the tests
+npm run build      # bundle to dist/
+npm run package    # build a .vsix
+```
+
+The tests need Node.js 22 or later. `src/posit-workbench-api.ts` is copied from `rstudio-workbench-vscode-ext`'s `src/api.ts`.
+
+## License
+
+Apache-2.0

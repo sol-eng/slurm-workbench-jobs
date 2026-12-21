@@ -1,0 +1,73 @@
+{
+  "name": "slurm-workbench-jobs",
+  "displayName": "Slurm Directives for Posit Workbench Jobs",
+  "description": "Use the #SBATCH directives of a script to fill in the Posit Workbench job dialog, so Slurm jobs keep the Launcher's resource profiles and limits.",
+  "version": "0.1.0",
+  "publisher": "sol-eng",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sol-eng/slurm-workbench-jobs.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:shellscript",
+    "onLanguage:r",
+    "onLanguage:python"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "Slurm Jobs",
+      "properties": {
+        "slurmJobs.interpreters": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "scope": "machine",
+          "markdownDescription": "The interpreter for a script that has no `#!` line, by file extension, for example `{ \".jl\": \"julia\" }`. A value is a command name, found with `env`, or an absolute path. These are added to the defaults: `.r` runs with `Rscript`, `.py` with `python3`, and `.sh`, `.bash`, `.sbatch` and `.slurm` with `bash`. Other files run with `bash`. Only shell scripts are affected: R and Python scripts keep their own versions."
+        },
+        "slurmJobs.constraintMap": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "scope": "machine",
+          "markdownDescription": "The names of the job dialog fields that take a Slurm option, for an option that your administrator exposes with a different name, for example `{ \"time\": \"Max runtime\" }`. Without an entry, the field is found by the option's own name (`time` finds a field called `Time`, `time-limit` finds `Time limit`). A few common names are known already: `time` also finds `Time limit`, `Wall time` and `Walltime`, `account` finds `Slurm account`, `qos` finds `Quality of service` and `mail-user` finds `Email`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js --sourcemap",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "package": "npm run build && vsce package --no-dependencies",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}
