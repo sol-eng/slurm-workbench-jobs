@@ -33,6 +33,18 @@ Expose only the options that you want users to choose. A directive for an option
 | `--gres=gpu:<n>`, `--gpus` | `enable-gpus=1`. For a type (`gpu:a100:2`), list the type in `gpu-types`. Without `gpu-types`, only plain counts work, and a request for a type is reported as not applied. |
 | `--gres` for other resources | `enable-gres=1`. They go to the **GRES** field. |
 
+## Tasks and nodes
+
+The Slurm plugin starts every job with `sbatch --ntasks=1 --nodes=1`, so a Workbench Job is one task on one node. Scripts that run `srun` or MPI with several tasks need more. You can allow it by making `ntasks` and `nodes` fields of the dialog:
+
+```ini
+constraints=Tasks=ntasks,Nodes=nodes
+```
+
+Options from `constraints` follow the fixed `--ntasks=1 --nodes=1` on the `sbatch` command line, and for a repeated option `sbatch` uses the last one, so a value in these fields replaces the fixed one. (Check this on your Slurm version before you rely on it.) The extension then fills the fields from `--ntasks`/`-n` and `--nodes`/`-N`, and falls back to CPUs where there is no field. See [Tasks and nodes](directives.md#tasks-and-nodes).
+
+**Think about the limits before you do this.** The plugin's CPU limits (`max-cpus` and the resource profiles) count `--cpus-per-task` only. With a Tasks field, a user can request tasks × CPUs, which can be more than `max-cpus`. Slurm's own limits still apply (QOS, `MaxTRESPerUser`, accounting limits), so set those if you want a cap, or do not expose the fields. The same is true for any option that you expose with `constraints`. A first-class tasks and nodes setting in the plugin, counted against the limits, would be the better answer, and is not available yet.
+
 ## Resource profiles
 
 If the cluster has resource profiles, a script's CPU, memory and GPU directives need the `custom` profile (see `allow-custom-resources` in `launcher.slurm.profiles.conf`). Without it, the dialog does not apply them, and tells the user. To let users run scripts with resource directives only up to a limit, allow the `custom` profile and set the maximums in the profiles file:

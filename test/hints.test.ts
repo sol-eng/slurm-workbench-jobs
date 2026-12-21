@@ -184,8 +184,6 @@ describe("directivesToHints", () => {
   it("explains what a Workbench Job cannot take", () => {
     const { notes, hints } = hintsFor(
       [
-        "#SBATCH --nodes=4",
-        "#SBATCH --ntasks=8",
         "#SBATCH --input=in.txt",
         "#SBATCH --array=1-10",
         "#SBATCH --chdir=/tmp",
@@ -194,72 +192,103 @@ describe("directivesToHints", () => {
       ].join("\n"),
     );
     assert.deepEqual(notes, [
-      "--nodes=4 is not applied: a Workbench Job runs on one node.",
       "--input=in.txt is not applied: the Launcher manages the job's input.",
       "--array=1-10 is not applied: Workbench Jobs do not support job arrays.",
       "--chdir=/tmp is not applied: set the working directory in the dialog instead.",
       "--wrap=hostname is not applied: Workbench Jobs run the script itself.",
-      "--ntasks=8 is not applied: a Workbench Job runs on one node.",
     ]);
     assert.deepEqual(hints.warnings, notes);
     assert.equal(hints.constraints, undefined);
   });
 
-  it("applies several tasks on one node as CPUs, and says what that means", () => {
+  it("offers several tasks on one node as a Tasks field, falling back to CPUs", () => {
     const { hints, notes } = hintsFor("#SBATCH -n 2\n");
-    assert.deepEqual(hints.resources?.cpuCount, { value: 2, source: "-n 2" });
-    assert.equal(notes.length, 1);
+    assert.equal(hints.resources, undefined);
+    assert.equal(hints.constraints?.length, 1);
+    const [tasks] = hints.constraints ?? [];
+    assert.equal(tasks.option, "ntasks");
+    assert.equal(tasks.value, "2");
+    assert.equal(tasks.source, "-n 2");
+    assert.deepEqual(tasks.names, ["tasks", "number of tasks"]);
+    assert.deepEqual(tasks.fallback?.resources, {
+      cpuCount: { value: 2, source: "-n 2" },
+    });
     assert.match(
-      notes[0],
-      /^-n 2 is applied as 2 CPUs \(2 tasks \u00d7 1 CPU\)/,
+      tasks.fallback?.warnings?.[0] ?? "",
+      /^-n 2 is applied as 2 CPUs \(2 tasks \u00d7 1 CPU\), because the cluster has no Tasks field\./,
     );
-    assert.match(notes[0], /runs your script once, as one task/);
-    assert.deepEqual(hints.warnings, notes);
+    assert.match(
+      tasks.fallback?.warnings?.[0] ?? "",
+      /runs your script once, as one task/,
+    );
+    // nothing to say yet: the dialog says it only when the fallback is used
+    assert.deepEqual(notes, []);
+    assert.equal(hints.warnings, undefined);
   });
 
-  it("multiplies the tasks by the CPUs per task", () => {
-    const { hints, notes } = hintsFor(
+  it("keeps the CPUs per task as written, and multiplies them only in the fallback", () => {
+    const { hints } = hintsFor(
       "#SBATCH --ntasks=4\n#SBATCH --cpus-per-task=2\n#SBATCH --nodes=1\n",
     );
-    assert.equal(hints.resources?.cpuCount?.value, 8);
+    assert.equal(hints.resources?.cpuCount?.value, 2);
+    const [tasks] = hints.constraints ?? [];
+    assert.equal(tasks.value, "4");
+    assert.equal(tasks.fallback?.resources?.cpuCount?.value, 8);
     assert.match(
-      hints.resources?.cpuCount?.source ?? "",
+      tasks.fallback?.resources?.cpuCount?.source ?? "",
       /--ntasks=4 and --cpus-per-task=2/,
     );
-    assert.match(notes[0], /4 tasks \u00d7 2 CPUs/);
+    assert.match(tasks.fallback?.warnings?.[0] ?? "", /4 tasks \u00d7 2 CPUs/);
   });
 
   it("reads --ntasks-per-node like --ntasks, and --ntasks wins", () => {
-    assert.equal(
-      hintsFor("#SBATCH --ntasks-per-node=3\n").hints.resources?.cpuCount
-        ?.value,
-      3,
-    );
-    assert.equal(
-      hintsFor("#SBATCH --ntasks=2\n#SBATCH --ntasks-per-node=5\n").hints
-        .resources?.cpuCount?.value,
-      2,
-    );
+    const perNode = hintsFor("#SBATCH --ntasks-per-node=3\n").hints
+      .constraints?.[0];
+    assert.equal(perNode?.option, "ntasks-per-node");
+    assert.equal(perNode?.value, "3");
+    assert.deepEqual(perNode?.names, ["tasks per node"]);
+    assert.equal(perNode?.fallback?.resources?.cpuCount?.value, 3);
+    const both = hintsFor(
+      "#SBATCH --ntasks=2\n#SBATCH --ntasks-per-node=5\n",
+    ).hints;
+    assert.equal(both.constraints?.length, 1);
+    assert.equal(both.constraints?.[0].option, "ntasks");
   });
 
-  it("uses the CPUs of several tasks for --mem-per-cpu", () => {
+  it("takes the CPUs of several tasks into account for --mem-per-cpu", () => {
     const { hints } = hintsFor("#SBATCH -n 4\n#SBATCH --mem-per-cpu=1G\n");
-    assert.equal(hints.resources?.cpuCount?.value, 4);
     assert.equal(hints.resources?.memoryMb?.value, 4096);
+    assert.equal(hints.resources?.cpuCount, undefined);
   });
 
-  it("does not apply tasks across several nodes", () => {
-    const { hints, notes } = hintsFor("#SBATCH -N 2\n#SBATCH -n 8\n");
+  it("offers several nodes as a Nodes field, otherwise explains", () => {
+    const { hints } = hintsFor("#SBATCH -N 2\n#SBATCH -n 8\n");
     assert.equal(hints.resources, undefined);
-    assert.deepEqual(notes, [
-      "-N 2 is not applied: a Workbench Job runs on one node.",
-      "-n 8 is not applied: a Workbench Job runs on one node.",
-    ]);
+    assert.deepEqual(
+      hints.constraints?.map((c) => [c.option, c.value]),
+      [
+        ["nodes", "2"],
+        ["ntasks", "8"],
+      ],
+    );
+    assert.deepEqual(hints.constraints?.[0].names, ["number of nodes"]);
+    assert.deepEqual(hints.constraints?.[0].fallback, {
+      warnings: [
+        "-N 2 is not applied: a Workbench Job runs on one node, unless your administrator offers a Nodes field.",
+      ],
+    });
+    // several tasks on several nodes cannot be CPUs
+    assert.deepEqual(hints.constraints?.[1].fallback, {
+      warnings: [
+        "-n 8 is not applied: a Workbench Job runs on one node, unless your administrator offers a Tasks field.",
+      ],
+    });
   });
 
-  it("says nothing about one task, and explains an invalid count", () => {
-    assert.deepEqual(hintsFor("#SBATCH -n 1\n").notes, []);
-    assert.equal(hintsFor("#SBATCH -n 1\n").hints.resources, undefined);
+  it("says nothing about one task or one node, and explains an invalid count", () => {
+    const one = hintsFor("#SBATCH -n 1\n#SBATCH -N 1\n");
+    assert.deepEqual(one.hints, {});
+    assert.deepEqual(one.notes, []);
     assert.deepEqual(hintsFor("#SBATCH -n lots\n").notes, [
       "-n lots is not applied: it is not a whole number of tasks.",
     ]);

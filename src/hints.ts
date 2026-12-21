@@ -14,6 +14,9 @@ export const DEFAULT_CONSTRAINT_NAMES: Readonly<
   account: ["slurm account"],
   qos: ["quality of service"],
   "mail-user": ["email", "e-mail"],
+  ntasks: ["tasks", "number of tasks"],
+  "ntasks-per-node": ["tasks per node"],
+  nodes: ["number of nodes"],
 };
 
 export interface HintsOptions {
@@ -97,8 +100,6 @@ const ONE = /^1(?:-1)?$/;
 
 /** Options that a Workbench Job cannot take, and why. */
 const NOT_APPLIED: Record<string, (d: Directive) => string | undefined> = {
-  nodes: (d) =>
-    ONE.test(d.value ?? "") ? undefined : "a Workbench Job runs on one node",
   input: () => "the Launcher manages the job's input",
   chdir: () => "set the working directory in the dialog instead",
   export: () => "the Launcher sets up the job's environment",
@@ -200,6 +201,7 @@ export function directivesToHints(
         break;
       }
       case "mem-per-cpu":
+      case "nodes":
       case "ntasks":
       case "ntasks-per-node":
         // handled below, once the number of CPUs and nodes is known
@@ -256,34 +258,75 @@ export function directivesToHints(
     };
   }
 
-  // Tasks: a Workbench Job runs the script once, as one task, on one node. On one node, the CPUs that N tasks
-  // would use are what the dialog can ask for, so --ntasks=N (or --ntasks-per-node=N) becomes N times the CPUs
-  // per task, and the user is told what that does and does not mean.
+  // Nodes and tasks. The Launcher starts every job with --ntasks=1 --nodes=1, and a Workbench Job runs the script
+  // once, as one task. An administrator can make `nodes` and `ntasks` fields of the dialog (constraints=), and a
+  // field's value comes later on the sbatch command line, so it wins. Without such a field, several tasks on one
+  // node become CPUs (tasks times CPUs per task), which suits threads and mpirun but not srun, and the user is told.
+  let cpusForMemory: number | undefined;
+  const nodesDirective = byOption.get("nodes");
+  const multiNode = !!nodesDirective && !ONE.test(nodesDirective.value ?? "");
+  const oneNodeOnly = "a Workbench Job runs on one node";
+  if (nodesDirective && multiNode) {
+    constraints.push({
+      option: "nodes",
+      value: nodesDirective.value ?? "",
+      names: candidateNames("nodes", options.constraintMap),
+      source: nodesDirective.raw,
+      fallback: {
+        warnings: [
+          `${nodesDirective.raw} is not applied: ${oneNodeOnly}, unless your administrator offers a Nodes field.`,
+        ],
+      },
+    });
+  }
+
   const tasksDirective =
     byOption.get("ntasks") ?? byOption.get("ntasks-per-node");
   if (tasksDirective) {
-    const nodes = byOption.get("nodes");
     const tasks = /^\d+$/.test(tasksDirective.value ?? "")
       ? parseInt(tasksDirective.value ?? "", 10)
       : 0;
-    if (nodes && !ONE.test(nodes.value ?? "")) {
-      skip(tasksDirective, "a Workbench Job runs on one node");
-    } else if (tasks < 1) {
+    if (tasks < 1) {
       skip(tasksDirective, "it is not a whole number of tasks");
     } else if (tasks > 1) {
-      const perTask = resources.cpuCount?.value ?? 1;
-      const total = tasks * perTask;
-      resources.cpuCount = {
-        value: total,
-        source: resources.cpuCount
-          ? `${tasksDirective.raw} and ${resources.cpuCount.source ?? "--cpus-per-task"}`
-          : tasksDirective.raw,
+      const base = {
+        option: tasksDirective.option,
+        value: String(tasks),
+        names: candidateNames(tasksDirective.option, options.constraintMap),
+        source: tasksDirective.raw,
       };
-      notes.push(
-        `${tasksDirective.raw} is applied as ${total} CPUs (${tasks} tasks \u00d7 ${perTask} CPU${perTask === 1 ? "" : "s"}). ` +
-          "A Workbench Job runs your script once, as one task, so srun starts a single process: " +
-          "use threads, mpirun or similar to use the CPUs.",
-      );
+      if (multiNode) {
+        constraints.push({
+          ...base,
+          fallback: {
+            warnings: [
+              `${tasksDirective.raw} is not applied: ${oneNodeOnly}, unless your administrator offers a Tasks field.`,
+            ],
+          },
+        });
+      } else {
+        const perTask = resources.cpuCount?.value ?? 1;
+        const total = tasks * perTask;
+        cpusForMemory = total;
+        constraints.push({
+          ...base,
+          fallback: {
+            resources: {
+              cpuCount: {
+                value: total,
+                source: resources.cpuCount
+                  ? `${tasksDirective.raw} and ${resources.cpuCount.source ?? "--cpus-per-task"}`
+                  : tasksDirective.raw,
+              },
+            },
+            warnings: [
+              `${tasksDirective.raw} is applied as ${total} CPUs (${tasks} tasks \u00d7 ${perTask} CPU${perTask === 1 ? "" : "s"}), ` +
+                "because the cluster has no Tasks field. A Workbench Job runs your script once, as one task, " +
+                "so srun starts a single process: use threads, mpirun or similar to use the CPUs.",
+            ],
+          },
+        });
+      }
     }
   }
 
@@ -291,7 +334,7 @@ export function directivesToHints(
   if (perCpu && !byOption.has("mem")) {
     const mb = parseMemoryMb(perCpu.value ?? "");
     if (mb) {
-      const cpus = resources.cpuCount?.value ?? 1;
+      const cpus = cpusForMemory ?? resources.cpuCount?.value ?? 1;
       resources.memoryMb = {
         value: mb * cpus,
         source: cpus > 1 ? `${perCpu.raw} (for ${cpus} CPUs)` : perCpu.raw,

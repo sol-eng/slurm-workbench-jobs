@@ -31,3 +31,6 @@ These dialog field names are tried for the option even without an entry in `slur
 | `account` | `Slurm account` |
 | `qos` | `Quality of service` |
 | `mail-user` | `Email`, `E-mail` |
+| `ntasks` | `Tasks`, `Number of tasks` |
+| `ntasks-per-node` | `Tasks per node` |
+| `nodes` | `Number of nodes` |

@@ -164,6 +164,13 @@ export interface LaunchHints {
   constraints?: readonly (Hint<string> & {
     option: string;
     names?: readonly string[];
+    /**
+     * What to do instead when the constraint cannot be applied: the cluster has no matching field, the selected
+     * resource profile fixes it, or a choice field does not offer the value. The dialog then applies the fallback
+     * and shows its `warnings`, without its usual "not applied" message for the constraint. A field that the user
+     * edited counts as handled: the fallback is not used.
+     */
+    fallback?: ConstraintFallback;
   })[];
   /**
    * Where the job's standard output is written (for Slurm: `--output`). A relative path is relative to the job's
@@ -194,4 +201,12 @@ export interface LaunchResourceHints {
   memoryMb?: Hint<number>;
   /** GPUs. `type` is the GPU type name that the cluster lists, when the script asks for a particular one. */
   gpus?: Hint<{ count: number; type?: string }>;
+}
+
+/** Used instead of a constraint hint that cannot be applied. */
+export interface ConstraintFallback {
+  /** Resources to use instead. They replace the same members of the hints' own `resources`. */
+  resources?: LaunchResourceHints;
+  /** Shown instead of the "not applied" message, for example how the request was understood. */
+  warnings?: readonly string[];
 }

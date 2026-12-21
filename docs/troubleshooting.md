@@ -28,7 +28,7 @@ Check its `#!` line. Without one, the interpreter comes from the file extension 
 A Workbench Job runs on one node. See [How the directives become dialog values](directives.md).
 
 **`-n 2` became "2 CPUs", but `srun` starts one process.**
-That is as described in [Tasks](directives.md#tasks): the job gets the CPUs, but your script runs once, as one Slurm task. Start the parallel work from inside the script (threads, `mpirun`, and so on).
+The cluster has no **Tasks** field, so the tasks were applied as CPUs, as described in [Tasks and nodes](directives.md#tasks-and-nodes): you get the CPUs, but your script runs once, as one Slurm task. Start the parallel work from inside the script (threads, `mpirun`, and so on), or ask your administrator to make Tasks and Nodes available (see [For administrators](administrators.md#tasks-and-nodes)).
 
 **"The folder for the job's log file does not exist"**
 The script's `--output` or `--error` points into a folder that is not there, and Slurm does not create folders. Create it (`mkdir -p logs`, relative to the job's working directory) and run the job again. Check the working directory in the dialog: a relative path starts there.

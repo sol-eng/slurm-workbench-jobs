@@ -8,7 +8,7 @@ Only the `#SBATCH` lines at the top of the script count, as for `sbatch`: lines 
 | `--job-name`, `-J` | **Job name** (the first 30 characters) |
 | `--output`, `-o`, `--error`, `-e` | **Output file** and **Error file** in the **Log Files** section of the dialog. See [Log files](#log-files). |
 | `--cpus-per-task`, `-c` | **CPUs** |
-| `--ntasks`, `-n`, `--ntasks-per-node` (on one node) | **CPUs**: the number of tasks times the CPUs per task. See [Tasks](#tasks). |
+| `--ntasks`, `-n`, `--ntasks-per-node`, `--nodes`, `-N` | A **Tasks** or **Nodes** field, if your administrator made one available. Without one, several tasks on one node become **CPUs**. See [Tasks and nodes](#tasks-and-nodes). |
 | `--mem` | **Memory**. `K`, `M`, `G` and `T` units are understood; a bare number is megabytes, as in Slurm. `--mem=0` (all the memory) is not applied. |
 | `--mem-per-cpu` | **Memory**, multiplied by the CPUs. Ignored when `--mem` is there as well. |
 | `--gres=gpu:<n>`, `--gres=gpu:<type>:<n>` | **GPUs**, or the **GPUs (type)** field of that type. |
@@ -24,19 +24,19 @@ A few common names are known as well: `--time` also finds **Time limit**, **Wall
 
 Where a field offers a fixed list of values, the directive's value must be one of them.
 
-## Tasks
+## Tasks and nodes
 
-A Workbench Job runs your script **once, as one Slurm task, on one node**. Slurm's `--ntasks=N` (or `-n N`, or `--ntasks-per-node=N`) asks for N tasks, which on a single node use N times `--cpus-per-task` CPUs. The extension applies that many **CPUs** in the dialog, and tells you in a message what it did, for example:
+The Launcher starts every job as **one task on one node** (`sbatch --ntasks=1 --nodes=1`), and a Workbench Job runs your script once. That is enough for most scripts, but a script that starts several tasks itself, for example with `srun` or MPI, needs Slurm to allocate several tasks.
 
-> `-n 2` is applied as 2 CPUs (2 tasks × 1 CPU). A Workbench Job runs your script once, as one task, so srun starts a single process: use threads, mpirun or similar to use the CPUs.
+- **If your administrator made Tasks and Nodes available as fields** (see [For administrators](administrators.md#tasks-and-nodes)), the extension fills them with `--ntasks` / `-n` and `--nodes` / `-N`, and Slurm allocates exactly what the script asks for, so `srun` starts the tasks. The CPUs field then holds `--cpus-per-task` only, as in the script.
+- **If there is no Tasks field** and the job is on one node, `--ntasks=N` (also `-n N` and `--ntasks-per-node=N`) is applied as **CPUs**: N times `--cpus-per-task`. The dialog tells you, for example:
 
-So the CPUs are there, but the job is not N Slurm tasks:
+  > `-n 2` is applied as 2 CPUs (2 tasks × 1 CPU), because the cluster has no Tasks field. A Workbench Job runs your script once, as one task, so srun starts a single process: use threads, mpirun or similar to use the CPUs.
 
-- Code that uses several cores itself (threads, `parallel`, `multiprocessing`, `mpirun -np N`) works as it would in a normal Slurm job with N CPUs.
-- A script that calls `srun` to start N copies of a program starts one, because the Launcher submits the job with `--ntasks=1`.
-- With more than one node (`--nodes` above 1), tasks and nodes are not applied.
+  You then have the CPUs, but the job is not N Slurm tasks. Code that uses several cores itself (threads, `parallel`, `multiprocessing`, `mpirun -np N`) works as in a normal Slurm job with N CPUs. A script that calls `srun` to start N copies of a program starts one.
+- **If there is no Nodes field** and the script asks for more than one node, `--nodes` (and the tasks with it) are not applied, and the dialog says so.
 
-The CPUs are a request for the `custom` resource profile, so the usual rules apply: [your administrator's limits and profiles decide](dialog.md#resource-profiles-stay-in-charge).
+The CPUs from the second case are a request for the `custom` resource profile, so the usual rules apply: [your administrator's limits and profiles decide](dialog.md#resource-profiles-stay-in-charge).
 
 ## Log files
 
@@ -60,7 +60,7 @@ A Workbench Job runs one task on one node, and the Launcher looks after its file
 
 | Directive | Why |
 |---|---|
-| `--nodes` above 1, and `--ntasks` or `--ntasks-per-node` together with it | A Workbench Job runs on one node. |
+| `--nodes` above 1 (and `--ntasks` with it), when there is no **Nodes** or **Tasks** field | A Workbench Job runs on one node. |
 | `--input` | The Launcher manages the job's input. |
 | `--chdir` | Set the working directory in the dialog. |
 | `--export`, `--export-file`, `--get-user-env`, `--uid`, `--gid` | The Launcher sets up the job's environment and user. |
