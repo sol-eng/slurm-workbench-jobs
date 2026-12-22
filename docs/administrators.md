@@ -38,7 +38,7 @@ The Slurm plugin starts every job with `sbatch --ntasks=1 --nodes=1`, so a Workb
 constraints=Tasks=ntasks,Nodes=nodes
 ```
 
-Options from `constraints` follow the fixed `--ntasks=1 --nodes=1` on the `sbatch` command line, and for a repeated option `sbatch` uses the last one, so a value in these fields replaces the fixed one. (Check this on your Slurm version before you rely on it.) The extension then fills the fields from `--ntasks`/`-n` and `--nodes`/`-N`, and falls back to CPUs where there is no field. See [Tasks and nodes](directives.md#tasks-and-nodes).
+Options from `constraints` follow the fixed `--ntasks=1 --nodes=1` on the `sbatch` command line, and for a repeated option `sbatch` uses the last one, so a value in these fields replaces the fixed one. (This has been checked on a live cluster for both options. To check yours, run `scontrol show job <id>` and look at `NumNodes`, `NumTasks` and `SubmitLine`.) The extension then fills the fields from `--ntasks`/`-n` and `--nodes`/`-N`, and falls back to CPUs where there is no field. See [Tasks and nodes](directives.md#tasks-and-nodes).
 
 **Think about the limits before you do this.** The plugin's CPU limits (`max-cpus` and the resource profiles) count `--cpus-per-task` only. With a Tasks field, a user can request tasks × CPUs, which can be more than `max-cpus`. Slurm's own limits still apply (QOS, `MaxTRESPerUser`, accounting limits), so set those if you want a cap, or do not expose the fields. The same is true for any option that you expose with `constraints`. A first-class tasks and nodes setting in the plugin, counted against the limits, would be the better answer, and is not available yet.
 

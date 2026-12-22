@@ -36,7 +36,7 @@ Defaults need a Launcher version that supports them. On an older one an entry wi
 
 - A field that is empty and has no default sends nothing.
 - The plugin does not check the value. Slurm does, when the job is submitted, and a value that it rejects makes the submission fail with Slurm's error message.
-- The plugin always starts `sbatch` with `--ntasks=1 --nodes=1`. Options from `constraints` come after those and after the CPU, memory and GPU options, and before the partition, working directory, output and error that the plugin adds last. `sbatch` uses the last of a repeated option, so a `Tasks=ntasks` field can override the fixed `--ntasks=1` (see [Tasks and nodes](administrators.md#tasks-and-nodes)), while a field for `partition`, `chdir`, `output` or `error` would be overridden by the plugin. Test it on your Slurm version.
+- The plugin always starts `sbatch` with `--ntasks=1 --nodes=1`. Options from `constraints` come after those and after the CPU, memory and GPU options, and before the partition, working directory, output and error that the plugin adds last. `sbatch` uses the last of a repeated option, so a `Tasks=ntasks` field can override the fixed `--ntasks=1` (see [Tasks and nodes](administrators.md#tasks-and-nodes)), while a field for `partition`, `chdir`, `output` or `error` would be overridden by the plugin. Both overrides have been checked on a live cluster.
 - A resource profile can fix a field. The dialog then shows the profile's value and disables the field.
 
 ## Choose carefully what to expose
