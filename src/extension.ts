@@ -85,12 +85,12 @@ export function activate(context: vscode.ExtensionContext): void {
               fileExtensions: [".sh", ".bash", ".sbatch", ".slurm"],
               provide: async (script) => {
                 const directives = scrapeDirectives(await readHead(script));
-                if (!directives.length) {
-                  return undefined;
-                }
-                return directivesToHints(directives, {
+                const { hints } = directivesToHints(directives, {
                   constraintMap: settings().constraintMap,
-                }).hints;
+                  // Slurm sets this in the job that the session runs in; unset for other sessions
+                  sessionPartition: process.env.SLURM_JOB_PARTITION,
+                });
+                return Object.keys(hints).length ? hints : undefined;
               },
             }),
           );

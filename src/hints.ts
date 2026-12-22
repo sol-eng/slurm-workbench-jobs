@@ -25,6 +25,8 @@ export interface HintsOptions {
    * Without an entry, a field is found by the option's own name.
    */
   constraintMap?: Readonly<Record<string, string | readonly string[]>>;
+  /** The partition that the current session runs in, for a script that does not name one. */
+  sessionPartition?: string;
 }
 
 export interface DirectiveHints {
@@ -248,6 +250,14 @@ export function directivesToHints(
         }
       }
     }
+  }
+
+  // Without --partition, the job goes where the session runs, not to the cluster's default partition
+  if (!hints.queue && options.sessionPartition) {
+    hints.queue = {
+      value: options.sessionPartition,
+      source: `The session's partition (${options.sessionPartition})`,
+    };
   }
 
   if (hints.outputFile && !hints.errorFile && !byOption.has("error")) {
