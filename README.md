@@ -3,6 +3,7 @@
 A VS Code / Positron extension that reads the `#SBATCH` directives at the top of a script and fills in the Posit Workbench **Run Workbench Job** dialog with them: queue, job name, output and error files, CPUs, memory, GPUs and the Slurm options that your administrator makes available. The job still goes through the Posit Launcher, so your resource profiles and limits apply.
 
 - [Overview and a first job](docs/index.md)
+- [Demo video](docs/demo.md)
 - [How the directives become dialog values](docs/directives.md)
 - [What the dialog does with the directives](docs/dialog.md)
 - [Writing scripts](docs/writing-scripts.md)

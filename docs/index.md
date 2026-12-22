@@ -36,6 +36,7 @@ Open this file, select **Run Script in a Workbench Job**, and the dialog already
 
 ## More
 
+- [Demo video](demo.md)
 - [How the directives become dialog values](directives.md)
 - [What the dialog does with the directives](dialog.md)
 - [Writing scripts](writing-scripts.md)
