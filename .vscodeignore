@@ -1,7 +1,7 @@
 **
 !dist/extension.js
 !icons/**
-!docs/**
+!docs/*.md
 !README.md
 !LICENSE
 !package.json

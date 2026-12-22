@@ -1,0 +1,8 @@
+title: Slurm Directives for Posit Workbench Jobs
+description: Fill the Run Workbench Job dialog from a script's #SBATCH lines
+theme: jekyll-theme-primer
+# Turns the links between the pages (page.md) into links between the built pages
+plugins:
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-titles-from-headings

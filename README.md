@@ -13,6 +13,12 @@ A VS Code / Positron extension that reads the `#SBATCH` directives at the top of
 
 It needs a Posit Workbench extension that supports launch hints (`registerLaunchHintsProvider`).
 
+## Install
+
+Download the `.vsix` from the [latest release](https://github.com/sol-eng/slurm-workbench-jobs/releases/latest) and run **Extensions: Install from VSIX** in your session.
+
+The documentation is also published as a [site](https://upgraded-journey-jk4ze28.pages.github.io/), for people who can read this repository.
+
 ## Development
 
 ```sh
@@ -23,6 +29,16 @@ npm run package    # build a .vsix
 ```
 
 The tests need Node.js 22 or later. `src/posit-workbench-api.ts` is copied from `rstudio-workbench-vscode-ext`'s `src/api.ts`.
+
+## Releasing
+
+Set the version in `package.json` (`npm version <version> --no-git-tag-version`), commit, then push a matching tag:
+
+```sh
+git tag v<version> && git push origin v<version>
+```
+
+The Release workflow checks the tag against the version, runs the tests and publishes the `.vsix`.
 
 ## License
 

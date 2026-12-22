@@ -1,0 +1,38 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds the extension and publishes it as a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check that the tag matches the version in package.json
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in package.json"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - run: npm run package
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -- *.vsix > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" *.vsix SHA256SUMS \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Install the .vsix in your session with **Extensions: Install from VSIX**. Filling the job dialog from \`#SBATCH\` lines needs a Posit Workbench extension that supports launch hints." \
+            --generate-notes
