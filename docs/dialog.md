@@ -2,6 +2,10 @@
 
 The extension only suggests values. The dialog applies a value when it can, and otherwise tells you. The rules protect your administrator's settings and your own edits.
 
+## The session's partition
+
+If a script has no `--partition` (`-p`) directive, the **Queue** is set to the partition that your current session runs in, instead of the cluster's default. This also applies to scripts without any `#SBATCH` lines. If the session does not run in a Slurm job, the queue is left alone. The rules below apply to it as to a directive.
+
 ## Your edits win
 
 If you change a field, the dialog does not replace it. That includes the job name, the queue, the resource fields and the resource profile. If you open another script, the fields that the first script's directives filled in go back to their defaults (unless you changed them), and the new script's directives are applied.

@@ -57,6 +57,20 @@ describe("parseGres", () => {
 });
 
 describe("directivesToHints", () => {
+  it("uses the session's partition unless the script names one", () => {
+    const options = { sessionPartition: "interactive" };
+    for (const script of ["echo hello\n", "#SBATCH -J nightly\n"]) {
+      assert.equal(hintsFor(script, options).hints.queue?.value, "interactive");
+    }
+    for (const script of [
+      "#SBATCH -p gpu\n",
+      "#SBATCH --partition=gpu\n",
+    ]) {
+      assert.equal(hintsFor(script, options).hints.queue?.value, "gpu");
+    }
+    assert.equal(hintsFor("echo hello\n").hints.queue, undefined);
+  });
+
   it("maps the queue and the job name", () => {
     const { hints } = hintsFor("#SBATCH --partition=gpu\n#SBATCH -J nightly\n");
     assert.deepEqual(hints.queue, { value: "gpu", source: "--partition=gpu" });
