@@ -1,3 +1,5 @@
 node_modules/
 dist/
 *.vsix
+# Unedited screen recording: shows browser tabs and internal URLs
+demo/SLURM+WorkbenchJobs.mov
